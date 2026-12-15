@@ -1,0 +1,13 @@
+spring:
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    username: ${RABBIT_USERNAME:guest}
+    password: ${RABBIT_PASSWORD:guest}
+    listener:
+      simple:
+        default-requeue-rejected: false
+        prefetch: 5
+management:
+  health:
+    rabbit:
+      enabled: true

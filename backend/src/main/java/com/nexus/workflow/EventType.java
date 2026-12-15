@@ -1,0 +1,5 @@
+package com.nexus.workflow;
+
+public enum EventType {
+    MANUAL, CUSTOMER_REGISTERED, ORDER_CREATED, PAYMENT_SUCCESS, COMPLAINT_RECEIVED, TASK_COMPLETED
+}

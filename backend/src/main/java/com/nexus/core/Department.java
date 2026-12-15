@@ -1,0 +1,3 @@
+package com.nexus.core;
+
+public enum Department { PAYMENT_SUPPORT, LOGISTICS, PRODUCT_SUPPORT, ACCOUNT_SUPPORT, GENERAL_SUPPORT }

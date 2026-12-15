@@ -1,0 +1,74 @@
+spring:
+  application:
+    name: nexus
+  config:
+    # lets "mvn spring-boot:run" pick up the .env file in the project root
+    import: "optional:file:../.env[.properties]"
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/nexus?createDatabaseIfNotExist=true&serverTimezone=UTC}
+    username: ${DB_USERNAME:nexus}
+    password: ${DB_PASSWORD:nexus}
+    hikari:
+      maximum-pool-size: 8
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none        # Flyway owns the schema
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  ai:
+    model:
+      chat: ${AI_PROVIDER:none}   # "none" = free rule-based mode, "openai" = any OpenAI-compatible API
+      embedding: none
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+    openai:
+      api-key: ${AI_API_KEY:not-set}
+      base-url: ${AI_BASE_URL:https://api.groq.com/openai/v1}
+      chat:
+        model: ${AI_MODEL:openai/gpt-oss-20b}
+  cache:
+    type: none
+  data:
+    redis:
+      repositories:
+        enabled: false
+
+server:
+  port: ${PORT:8080}
+  forward-headers-strategy: native
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  health:
+    mail:
+      enabled: false
+    rabbit:
+      enabled: false
+    redis:
+      enabled: false
+
+nexus:
+  jwt:
+    secret: ${JWT_SECRET:}
+    expiry-minutes: 120
+  admin:
+    email: ${ADMIN_EMAIL:}
+    password: ${ADMIN_PASSWORD:}
+  retry:
+    max-attempts: 3
+    initial-delay: 1s
+    multiplier: 2
+    max-delay: 10s
+  rate-limit:
+    requests-per-minute: 120
+    sensitive-per-minute: 15
+  metrics-public: ${METRICS_PUBLIC:false}
+  mail:
+    from: ${MAIL_FROM:nexus@localhost}
