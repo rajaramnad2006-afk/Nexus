@@ -1,114 +1,249 @@
-# NEXUS - AI-Powered Workflow Automation Platform
+# NEXUS
 
-Describe an automation in plain English; NEXUS turns it into a validated workflow, runs it in the
-background, retries failures and shows the results live.
+NEXUS is an AI-powered workflow automation platform. Describe a workflow in everyday English, and NEXUS creates a workflow that can be checked, saved, activated, and run automatically.
 
-**Stack:** Java 25, Spring Boot 4.1, Spring Security (JWT), JPA, Flyway, MySQL 8.4, Spring AI,
-RabbitMQ (optional), Redis (optional), WebSocket, React, Docker, GitHub Actions, Prometheus.
+It runs workflow steps in the background, retries failed jobs, and shows activity and results in a live dashboard.
 
-## Verification status (read first)
-| Part | Checked before delivery? |
-|---|---|
-| Core engine, validator, retry, rate limiter | Yes: compiled on JDK 21, 8 tests passed (via minimal JUnit stand-ins) |
-| SQL schema and entity column names | Yes: loaded into MariaDB 10.11 |
-| React UI | Yes: builds, pages load against a mocked API |
-| Spring Boot application | **No**: not compiled or run (Maven Central was unreachable) |
-| Docker, CI, RabbitMQ, Redis, real LLM, cloud deploy | **No** |
+## What is included
 
-So run `mvn test` first. Fix any error before deploying.
+- Plain-English workflow generation
+- Workflow validation and execution
+- Automatic retries and cancellation
+- Live execution updates
+- User registration and login
+- Notifications and analytics
+- Optional RabbitMQ queue support
+- Optional Redis analytics support
+- Docker setup and GitHub Actions
 
-## 1. Run on your laptop (Fedora)
+## Technology
+
+- Java 25 and Spring Boot
+- Spring Security with JWT
+- JPA and Flyway
+- MySQL 8.4
+- Spring AI
+- RabbitMQ and Redis, when enabled
+- WebSocket
+- React
+- Docker
+- Prometheus and Grafana
+
+## Before you start
+
+Make sure the following are installed:
+
+- Java 25
+- Maven
+- Node.js and npm
+- Git
+- MySQL 8.4
+- Docker, only if you plan to use containers
+
+The project works as both a local application and a Docker-based application.
+
+## Run it locally
+
+On Fedora, install the required tools:
+
 ```bash
 sudo dnf install java-25-openjdk-devel maven nodejs npm git openssl
-java -version && mvn -version      # both must show Java 25
-sudo systemctl start mysqld        # your MySQL 8.4
-
-./setup.sh                         # creates .env and the MySQL user
-cd backend && mvn test             # unit tests + full API flow on in-memory H2
-mvn spring-boot:run                # API on :8080 (the UI is the next step)
 ```
-Second terminal:
+
+Check the Java and Maven versions:
+
 ```bash
-cd frontend && npm install && npm run dev     # open http://localhost:5173
+java -version
+mvn -version
 ```
 
-Demo: register -> Workflows -> Save -> Activate -> Send event -> see Executions and Notifications.
+Start MySQL:
 
-## 2. Use a real LLM (optional)
-In `.env`: `AI_PROVIDER=openai`, `AI_API_KEY=<key>`. The defaults point to Groq; check its current free
-limits and model names first. Any OpenAI-compatible API works through `AI_BASE_URL` and `AI_MODEL`.
-Without a key, a keyword-based classifier and planner are used. That mode is **not AI**.
-
-## 3. Docker (instead of local Java and MySQL)
 ```bash
-./setup.sh   # or copy .env.example to .env and edit it
-docker compose up --build                                         # http://localhost:8080
-PROFILES=rabbit docker compose --profile rabbit up --build        # queue + Dead Letter Queue
-PROFILES=redis docker compose --profile redis up --build          # analytics cache
-METRICS_PUBLIC=true docker compose --profile monitoring up        # Grafana on :3000
+sudo systemctl start mysqld
 ```
-Without local MySQL, skip `setup.sh`, copy `.env.example` and set your own passwords.
-In Grafana add a Prometheus data source with URL `http://prometheus:9090`.
-On 8 GB RAM, run one extra at a time.
 
-## 4. Push to GitHub
+Create the local environment file and database user:
+
 ```bash
-git init && git add . && git status        # .env must NOT be listed
-git commit -m "NEXUS: initial version"
-git branch -M main
-git remote add origin https://github.com/<you>/nexus.git
-git push -u origin main
+./setup.sh
 ```
-Open the **Actions** tab: it builds and tests on Java 25.
 
-## 5. Deploy (Render + TiDB Cloud Starter)
-Both have had free tiers; check current limits and card requirements before signing up.
-1. TiDB Cloud: create a Starter instance (MySQL compatible). In its SQL editor run `CREATE DATABASE nexus;`
-2. Render: New -> Web Service -> your GitHub repo -> runtime **Docker**.
-3. Environment variables:
+Start the backend:
+
+```bash
+cd backend
+mvn test
+mvn spring-boot:run
 ```
-DB_URL=jdbc:mysql://<host>:4000/nexus?sslMode=VERIFY_IDENTITY&serverTimezone=UTC
-DB_USERNAME=<prefix.user>
-DB_PASSWORD=<password>
-JWT_SECRET=<output of: openssl rand -hex 32>
-AI_PROVIDER=none            (or openai, plus AI_API_KEY)
-ADMIN_EMAIL=<your email>
-ADMIN_PASSWORD=<strong password>
+
+In a second terminal, start the frontend:
+
+```bash
+cd frontend
+npm install
+npm run dev
 ```
-4. Health check path: `/actuator/health`.
 
-A free instance sleeps when idle and has little memory, so open it a few minutes before showing it.
-TiDB is MySQL compatible, not MySQL; if a migration fails there, use any hosted MySQL 8.
+Open `http://localhost:5173`.
 
-## Architecture
-Modular monolith, packages under `com.nexus`:
+A basic demo is:
 
-| Package | Job |
+1. Register a new account.
+2. Open **Workflows**.
+3. Create and save a workflow.
+4. Activate the workflow.
+5. Send an event.
+6. Watch the execution under **Executions** and check **Notifications**.
+
+## Use an AI provider
+
+An AI provider is optional. Without an API key, NEXUS uses its built-in keyword-based planner and classifier.
+
+To use OpenAI or an OpenAI-compatible service, add these values to `.env`:
+
+```env
+AI_PROVIDER=openai
+AI_API_KEY=<your-api-key>
+AI_BASE_URL=<provider-api-url>
+AI_MODEL=<model-name>
+```
+
+You can leave `AI_PROVIDER` unset or set it to `none` to use the built-in fallback.
+
+## Run with Docker
+
+Create the environment file first:
+
+```bash
+./setup.sh
+```
+
+Or copy `.env.example` to `.env` and update the database passwords.
+
+Start the application:
+
+```bash
+docker compose up --build
+```
+
+Open `http://localhost:8080`.
+
+Optional RabbitMQ support:
+
+```bash
+PROFILES=rabbit docker compose --profile rabbit up --build
+```
+
+Optional Redis support:
+
+```bash
+PROFILES=redis docker compose --profile redis up --build
+```
+
+Optional monitoring:
+
+```bash
+METRICS_PUBLIC=true docker compose --profile monitoring up --build
+```
+
+Grafana is available at `http://localhost:3000`. Add a Prometheus data source with this URL:
+
+```text
+http://prometheus:9090
+```
+
+If the computer has limited memory, run only one optional profile at a time.
+
+## Verification status
+
+Please check the following before using NEXUS in production:
+
+| Area | Status |
 |---|---|
-| `core` | Pure Java: engine, validator, retry policy, rule-based fallback |
-| `user`, `config` | Register, login, JWT, roles, rate limiting |
-| `workflow` | CRUD, ownership, activation |
-| `execution` | Runner, dispatchers, retry, cancel, monitoring and recovery |
-| `ai` | Planner and classification through Spring AI |
-| `event`, `complaint` | Incoming events that trigger workflows |
-| `notification`, `analytics` | Dashboard, email, WebSocket, statistics |
+| Core workflow engine, validation, retry, and rate limiting | Tested with the available test setup |
+| SQL schema and database fields | Checked against MariaDB 10.11 |
+| React interface | Builds and has been checked with a mocked API |
+| Complete Spring Boot application | Not yet compiled or run in this delivery |
+| Docker, RabbitMQ, Redis, real AI providers, and cloud deployment | Not yet fully verified |
 
-Flow: `POST /api/complaints` -> event saved -> PENDING execution per matching workflow -> after commit,
-dispatched to a thread pool or RabbitMQ -> worker claims it -> engine runs steps -> logs, record,
-notification -> live update.
+Run `mvn test` in the backend before deployment. Fix any test or build errors before continuing.
 
-**Agents:** Planner and Classification use the LLM; Recovery uses LLM tool calling with read-only tools.
-The Execution and Monitoring "agents" are ordinary deterministic Java, on purpose.
+## Project structure
 
-## API
-`/api/auth/{register,login,profile}`, `/api/workflows` (CRUD, `/{id}/activate|deactivate|execute`),
-`/api/executions` (`/{id}`, `/{id}/retry|cancel|advice`), `/api/ai/{generate-workflow,analyse}`,
-`/api/events`, `/api/complaints`, `/api/notifications` (`/{id}/read`), `/api/analytics`,
-`/api/admin/users` (ADMIN). WebSocket: `/ws`. Postman collection: `postman/`.
+NEXUS uses a modular structure:
 
-## Known limits
-- One application instance only (in-memory rate limit, WebSocket sessions, restart recovery).
-- Email is at-least-once: a crash right after sending can send it twice. It goes to the workflow owner.
-- A failed message in the DLQ stays there for inspection; replay is done with the Retry button/API.
-- The JWT is kept in sessionStorage and there are no refresh tokens or password reset.
-- Log, event, notification and complaint endpoints return flat entities; the others use DTOs.
+| Package | Purpose |
+|---|---|
+| `core` | Workflow engine, validation, retries, and fallback logic |
+| `user` | Registration, login, users, and JWT authentication |
+| `config` | Shared application settings and security configuration |
+| `workflow` | Creating, updating, activating, and running workflows |
+| `execution` | Job processing, retries, cancellation, and monitoring |
+| `ai` | AI workflow planning and classification |
+| `event` | Incoming events that trigger workflows |
+| `complaint` | Complaint API and event creation |
+| `notification` | User notifications and live WebSocket updates |
+| `analytics` | Dashboard information and statistics |
+
+## Main API areas
+
+- `/api/auth/*` - registration, login, and profile
+- `/api/workflows` - workflow management and activation
+- `/api/executions` - execution status, retry, cancellation, and advice
+- `/api/ai/*` - workflow generation and analysis
+- `/api/events` - application events
+- `/api/complaints` - complaint submission
+- `/api/notifications` - notification management
+- `/api/analytics` - dashboard statistics
+- `/api/admin/users` - admin user management
+- `/ws` - live WebSocket updates
+
+A Postman collection is available in `postman/`.
+
+## How a workflow runs
+
+1. A complaint or event is sent to the API.
+2. NEXUS saves the event.
+3. Matching workflows receive pending executions.
+4. A local worker or RabbitMQ queue processes the execution.
+5. The workflow engine performs each step.
+6. NEXUS records logs and results.
+7. The dashboard and notification system show the outcome.
+
+## Deploy with Render and TiDB Cloud
+
+Free services and their limits can change. Check the current terms before signing up.
+
+1. Create a TiDB Cloud Starter database.
+2. Run `CREATE DATABASE nexus;` in the SQL editor.
+3. Create a Render Web Service from this repository and select Docker.
+4. Add these environment variables:
+
+```env
+DB_URL=jdbc:mysql://<host>:4000/nexus?sslMode=VERIFY_IDENTITY&serverTimezone=UTC
+DB_USERNAME=<database-user>
+DB_PASSWORD=<database-password>
+JWT_SECRET=<output-of-openssl-rand--hex-32>
+AI_PROVIDER=none
+ADMIN_EMAIL=<your-email>
+ADMIN_PASSWORD=<strong-password>
+```
+
+Generate a JWT secret with:
+
+```bash
+openssl rand -hex 32
+```
+
+Use `/actuator/health` as the health check path.
+
+A free hosting instance may sleep when it is unused. Open it a few minutes before a demo.
+
+## Known limitations
+
+- NEXUS currently expects one application instance. Rate limits, WebSocket sessions, and restart recovery use in-memory state.
+- Email notifications can be sent more than once if the application stops between sending and recording success.
+- Failed queue messages stay in the dead-letter queue until they are inspected or retried.
+- The JWT is stored in `sessionStorage`; there are no refresh tokens or password-reset flows.
+- Some endpoints return flat entities instead of DTOs.
